@@ -1,29 +1,56 @@
-# Sistema de Control de Inventario —  DevSecOps
+# Guía de Uso y Verificación: Sistema de Control de Inventario TI (DevSecOps)
 
-## 1. Arquitectura y Funcionamiento
-Aplicación monolítica en **Python (Flask)** que gestiona inventario de activos TI, ejecutada en infraestructura local mediante un orquestador propio (`orquestador.py`) con balanceo de carga y tolerancia a fallos
-[Cliente / Navegador]
-         │
-         ▼
-[Balanceador de Carga Local :8080] (Round-Robin + Healthcheck)
-    ├──► [Instancia-1 :5001] ──► Logs (app.log -> Filebeat/ELK)
-    └──► [Instancia-2 :5002] ──► Métricas (/metrics -> Prometheus/Grafana)
+Este repositorio contiene una aplicación monolítica en Python (Flask) con arquitectura de alta disponibilidad, observabilidad local (Logs, Métricas y Trazas) y controles automáticos de seguridad CI/CD.
 
-## 2. Despliegue Local
-1. Instalar dependencias: `py -m pip install -r requirements.txt`
-2. Iniciar entorno completo: `py orquestador.py`
-3. Acceder a:
-   - Aplicación Web: `http://localhost:8080`
-   - Métricas Prometheus: `http://localhost:8080/metrics`
-   - Healthcheck: `http://localhost:8080/health`
+## Guía de Uso (Despliegue Local Paso a Paso)
 
-## 3. Observabilidad (Logs, Métricas y Trazas)
-- **Logs (ELK):** Registro estructurado en app.log con configuración de ingesta en filebeat.yml.
-- **Métricas y Alertas:** Contador app_requests_total expuesto en /metrics, configurado en prometheus.yml con regla crítica InstanciaCaida en alert_rules.yml.
-- **Trazas:** Identificador único `UUIDv4` (`trace_id`) por cada solicitud HTTP.
+### 1. Requisitos previos
+- **Python 3.13+** instalado en el equipo.
+- **Git** instalado para clonar el repositorio.
 
-## 4. Seguridad DevSecOps y Producción
-- **Gestión de Secretos:** Variables cargadas desde .env local (excluido del repositorio mediante .gitignore).
-- **CI/CD con Bloqueo de Vulnerabilidades:** Workflows en .github/workflows/devsecops.yml y .gitlab-ci.yml ejecutando pip-audit --strict para detener el despliegue ante vulnerabilidades.
-- **Hardening y Alta Disponibilidad:** Enlace estricto a 127.0.0.1, balanceo entre 2 instancias y reinicio automático ante caídas.
-- **Evidencias:** Capturas y disponibles en la carpeta `/evidencias`.
+### 2. Instalación
+Abre una terminal (PowerShell o Git Bash) y ejecuta los siguientes comandos:
+```bash
+git clone https://github.com
+cd proyecto-devsecops
+py -m pip install -r requirements.txt
+```
+
+### 3. Ejecución del sistema completo
+Inicia el orquestador local (levanta el balanceador de carga, 2 instancias de la aplicación y el monitor de salud):
+```bash
+py orquestador.py
+```
+## Guía de Verificación (Cómo comprobar cada componente)
+
+Una vez ejecutado `py orquestador.py`, verifica cada módulo siguiendo estos pasos:
+
+1. **Verificar la Aplicación Web y Balanceo de Carga:**
+   - Abre tu navegador en `http://localhost:8080`.
+   - Verás el panel de **Sistema de Inventario** y el campo **Atendido por: Instancia-1**.
+   - Haz clic en **"Descontar 1 unidad"** en cualquier producto y observa cómo disminuye el stock y alterna entre `Instancia-1` e `Instancia-2` lo cual se   verifica en el Trace_Id.
+
+2. **Verificar Trazabilidad (Traces):**
+   - En cada recarga de `http://localhost:8080`, verifica que el identificador único **Trace ID** cambie dinámicamente.
+
+3. **Verificar Logs Centralizados (ELK / Filebeat):**
+   - Abre el archivo `app.log` generado en la raíz del proyecto.
+   - Comprueba que cada movimiento de inventario quedó registrado con fecha, hora y el mismo `Trace ID` mostrado en pantalla.
+
+4. **Verificar Métricas (Prometheus):**
+   - Ingresa en el navegador a `http://localhost:8080/metrics`.
+   - Busca la línea `app_requests_total` para comprobar el conteo en tiempo real de las peticiones recibidas.
+
+5. **Verificar Tolerancia a Fallos (Self-Healing):**
+   - Ingresa a `http://localhost:8080/health` (debe responder `{"status": "healthy"}`).
+   - El orquestador verifica este punto cada 5 segundos y reinicia automáticamente cualquier instancia que deje de responder.
+
+6. **Verificar Seguridad y Pipeline CI/CD:**
+   - Ejecuta localmente `py -m pip-audit` para comprobar que las dependencias están libres de vulnerabilidades conocidas.
+   - Ve a la pestaña **Actions** en este repositorio de GitHub para verificar que el pipeline automático (`DevSecOps Local Pipeline`) pasó todas las pruebas en verde.
+
+---
+
+## Documentación Técnica Completa
+Para revisar el diagrama de arquitectura detallado, configuración de alertas, prácticas de hardening y capturas de ejecución, consulta el archivo **[DOCUMENTACION_TECNICA.md](DOCUMENTACION_TECNICA.md)** y la carpeta **[evidencias/](evidencias/)**.
+

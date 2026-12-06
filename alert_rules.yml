@@ -1,0 +1,10 @@
+groups:
+  - name: alertas_aplicacion
+    rules:
+      - alert: InstanciaCaida
+        expr: up == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Una instancia de la aplicación local dejó de responder"

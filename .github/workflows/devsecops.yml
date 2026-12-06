@@ -1,0 +1,17 @@
+name: DevSecOps Local Pipeline
+on: [push]
+jobs:
+  build-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Verificar sintaxis
+        run: python -m py_compile app.py orquestador.py
+      - name: Escaneo de vulnerabilidades (Bloquea si hay criticas)
+        run: pip-audit --strict

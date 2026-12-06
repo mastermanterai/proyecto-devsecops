@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 15s
+
+rule_files:
+  - "alert_rules.yml"
+
+scrape_configs:
+  - job_name: 'monolito-devsecops'
+    static_configs:
+      - targets: ['127.0.0.1:5001', '127.0.0.1:5002']
